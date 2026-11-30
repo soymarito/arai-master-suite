@@ -713,6 +713,7 @@ code {
 }
 
 .thumb-box {
+    position: relative;
     width: 76px;
     height: 76px;
     border-radius: 12px;
@@ -723,6 +724,29 @@ code {
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+    cursor: zoom-in;
+    transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.thumb-box:hover {
+    border-color: var(--blue);
+    transform: scale(1.03);
+}
+
+.thumb-zoom-hint {
+    position: absolute;
+    right: 4px;
+    bottom: 4px;
+    width: 22px;
+    height: 22px;
+    border-radius: 7px;
+    background: rgba(15, 23, 42, 0.78);
+    color: #fff;
+    font-size: 0.7rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
 }
 
 .thumb-box img {
@@ -1063,6 +1087,114 @@ code {
 
 .whatsapp-link:hover {
     filter: brightness(1.1);
+}
+
+/* ==================== LIGHTBOX ZOOM ==================== */
+
+.lightbox[hidden] {
+    display: none;
+}
+
+.lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.75rem;
+}
+
+.lightbox-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(2, 6, 23, 0.86);
+    backdrop-filter: blur(6px);
+}
+
+.lightbox-panel {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 780px;
+    max-height: 94vh;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    padding: 0.9rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    box-shadow: var(--shadow-md);
+}
+
+.lightbox-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.lightbox-title-wrap {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.lightbox-title-wrap strong {
+    font-size: 0.92rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.lightbox-title-wrap small {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
+.lightbox-stage {
+    flex: 1;
+    min-height: 260px;
+    max-height: 68vh;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.75rem;
+}
+
+.lightbox-stage img {
+    max-width: 100%;
+    max-height: 62vh;
+    object-fit: contain;
+    transition: transform 0.2s ease;
+    border-radius: 6px;
+}
+
+.lightbox-stage img.rotated-sideways {
+    max-width: 60vh;
+    max-height: 82vw;
+}
+
+.lightbox-controls {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr 1fr;
+    gap: 0.5rem;
+}
+
+.lb-rotate-btn {
+    background: var(--blue-soft);
+    border-color: var(--blue);
+    color: var(--blue);
+}
+
+.lb-rotate-btn:hover:not(:disabled) {
+    background: var(--blue-strong);
+    color: #fff;
 }
 
 /* ==================== TOASTS ==================== */
