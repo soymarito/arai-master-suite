@@ -410,6 +410,16 @@ code {
     gap: 0.5rem;
 }
 
+.segmented-3 {
+    grid-template-columns: 1fr;
+}
+
+@media (min-width: 560px) {
+    .segmented-3 {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
 .seg-btn {
     text-align: left;
     padding: 0.7rem 0.8rem;
