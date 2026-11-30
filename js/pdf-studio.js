@@ -21,6 +21,7 @@ export function initPdfStudio() {
         quality: 'light',
         layout: 'single', // 'single' | 'continuous'
         busy: false,
+        lightboxId: null,
     };
 
     const titleInput = document.getElementById('pdfTitle');
@@ -37,6 +38,83 @@ export function initPdfStudio() {
     const progressText = document.getElementById('pdfProgressText');
     const progressPct = document.getElementById('pdfProgressPct');
     const progressBar = document.getElementById('pdfProgressBar');
+
+    // Lightbox Zoom
+    const lightboxEl = document.getElementById('pdfLightbox');
+    const lbTitle = document.getElementById('lbTitle');
+    const lbMeta = document.getElementById('lbMeta');
+    const lbImage = document.getElementById('lbImage');
+    const lbCloseBtn = document.getElementById('lbCloseBtn');
+    const lbPrevBtn = document.getElementById('lbPrevBtn');
+    const lbNextBtn = document.getElementById('lbNextBtn');
+    const lbRotateBtn = document.getElementById('lbRotateBtn');
+
+    function getImageItems() {
+        return state.items.filter((i) => i.type === 'image');
+    }
+
+    function updateLightbox() {
+        if (!lightboxEl || !state.lightboxId) return;
+        const images = getImageItems();
+        const imgIdx = images.findIndex((i) => i.id === state.lightboxId);
+        if (imgIdx === -1) {
+            closeLightbox();
+            return;
+        }
+        const item = images[imgIdx];
+        const globalIdx = state.items.findIndex((i) => i.id === item.id);
+        lbTitle.textContent = `#${globalIdx + 1} · ${item.name}`;
+        const dims = item.width ? `${item.width}×${item.height}px · ` : '';
+        lbMeta.textContent = `Foto ${imgIdx + 1} de ${images.length} · ${dims}${formatBytes(item.size)} · Rotación: ${item.rotation}°`;
+        lbImage.src = item.url;
+        lbImage.alt = item.name;
+        lbImage.style.transform = `rotate(${item.rotation}deg)`;
+        lbImage.classList.toggle('rotated-sideways', item.rotation === 90 || item.rotation === 270);
+        lbPrevBtn.disabled = imgIdx <= 0;
+        lbNextBtn.disabled = imgIdx >= images.length - 1;
+    }
+
+    function openLightbox(id) {
+        if (!lightboxEl) return;
+        state.lightboxId = id;
+        lightboxEl.hidden = false;
+        document.body.style.overflow = 'hidden';
+        updateLightbox();
+    }
+
+    function closeLightbox() {
+        if (!lightboxEl) return;
+        state.lightboxId = null;
+        lightboxEl.hidden = true;
+        document.body.style.overflow = '';
+    }
+
+    function stepLightbox(delta) {
+        if (!state.lightboxId) return;
+        const images = getImageItems();
+        const idx = images.findIndex((i) => i.id === state.lightboxId);
+        const next = images[idx + delta];
+        if (next) {
+            state.lightboxId = next.id;
+            updateLightbox();
+        }
+    }
+
+    lbCloseBtn?.addEventListener('click', closeLightbox);
+    lightboxEl?.querySelector('[data-lb-close]')?.addEventListener('click', closeLightbox);
+    lbPrevBtn?.addEventListener('click', () => stepLightbox(-1));
+    lbNextBtn?.addEventListener('click', () => stepLightbox(1));
+    lbRotateBtn?.addEventListener('click', () => {
+        if (state.lightboxId) rotateItem(state.lightboxId);
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (!state.lightboxId) return;
+        if (e.key === 'Escape') closeLightbox();
+        else if (e.key === 'ArrowLeft') stepLightbox(-1);
+        else if (e.key === 'ArrowRight') stepLightbox(1);
+        else if (e.key.toLowerCase() === 'r') rotateItem(state.lightboxId);
+    });
 
     // Selectores de calidad y diseño
     document.querySelectorAll('[data-pdf-quality]').forEach((btn) => {
@@ -127,6 +205,7 @@ export function initPdfStudio() {
         if (!item) return;
         item.rotation = (item.rotation + 90) % 360;
         render();
+        if (state.lightboxId === id) updateLightbox();
     }
 
     function removeItem(id) {
@@ -167,9 +246,10 @@ export function initPdfStudio() {
                 card.innerHTML = `
                     <div class="item-top">
                         <span class="item-index">${idx + 1}</span>
-                        <div class="thumb-box">
+                        <button type="button" class="thumb-box" data-act="zoom" title="Tocar para ampliar y revisar orientación" aria-label="Ampliar ${escapeHtml(item.name)}">
                             <img src="${item.url}" alt="${escapeHtml(item.name)}" style="transform: rotate(${item.rotation}deg);">
-                        </div>
+                            <span class="thumb-zoom-hint" aria-hidden="true">🔍</span>
+                        </button>
                         <div class="item-meta">
                             <p class="item-title">${escapeHtml(item.name)}</p>
                             <div class="badges-row">
@@ -209,6 +289,7 @@ export function initPdfStudio() {
                 contentInput.addEventListener('input', (e) => { item.content = e.target.value; });
             }
 
+            card.querySelector('[data-act="zoom"]')?.addEventListener('click', () => openLightbox(item.id));
             card.querySelector('[data-act="up"]')?.addEventListener('click', () => moveItem(idx, -1));
             card.querySelector('[data-act="down"]')?.addEventListener('click', () => moveItem(idx, 1));
             card.querySelector('[data-act="rotate"]')?.addEventListener('click', () => rotateItem(item.id));
