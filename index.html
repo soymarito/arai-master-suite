@@ -262,12 +262,30 @@
                                 <label>Formato de salida</label>
                                 <div class="segmented" role="radiogroup" aria-label="Formato de audio">
                                     <button type="button" class="seg-btn active" data-audio-format="mp3">
-                                        <strong>MP3 (128 kbps)</strong>
+                                        <strong>MP3</strong>
                                         <small>Liviano y universal</small>
                                     </button>
                                     <button type="button" class="seg-btn" data-audio-format="wav">
                                         <strong>WAV (16-bit)</strong>
                                         <small>Sin pérdida · Máxima calidad</small>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="field field-wide" id="audioBitrateField">
+                                <label>Peso / Compresión MP3 (ideal WhatsApp &lt; 16 MB y NotebookLM)</label>
+                                <div class="segmented segmented-3" role="radiogroup" aria-label="Compresión MP3">
+                                    <button type="button" class="seg-btn" data-audio-preset="ultra">
+                                        <strong>Ultra Liviano (48 kbps)</strong>
+                                        <small>~0,35 MB/min · Audios largos</small>
+                                    </button>
+                                    <button type="button" class="seg-btn active" data-audio-preset="voice">
+                                        <strong>Voz / Podcast (64 kbps)</strong>
+                                        <small>~0,47 MB/min · Recomendado</small>
+                                    </button>
+                                    <button type="button" class="seg-btn" data-audio-preset="high">
+                                        <strong>Alta Calidad (128 kbps)</strong>
+                                        <small>~0,95 MB/min · Más pesado</small>
                                     </button>
                                 </div>
                             </div>
