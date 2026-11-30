@@ -161,6 +161,34 @@ code {
     font-weight: 500;
 }
 
+.header-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.manual-btn {
+    height: 40px;
+    padding: 0 0.72rem;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.manual-btn:hover {
+    background: var(--surface-hover);
+    border-color: var(--blue);
+    color: var(--blue);
+}
+
 .icon-btn {
     width: 40px;
     height: 40px;
@@ -993,6 +1021,31 @@ code {
     font-size: 0.78rem;
     color: var(--text-muted);
     text-align: center;
+}
+
+.footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+.manual-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    color: var(--blue);
+    text-decoration: none;
+    font-weight: 600;
+    padding: 0.38rem 0.78rem;
+    border-radius: 999px;
+    background: var(--blue-soft);
+    transition: filter 0.15s ease;
+}
+
+.manual-link:hover {
+    filter: brightness(1.1);
 }
 
 .whatsapp-link {
