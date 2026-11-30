@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manual de Usuario — Araí Master Suite 2.0</title>
+<style>
+  @page {
+    size: A4;
+    margin: 12mm 14mm 13mm 14mm;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: "Segoe UI", Inter, -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+    color: #0f172a;
+    background: #f1f5f9;
+    font-size: 9.6pt;
+    line-height: 1.46;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  a { color: #2563eb; text-decoration: none; font-weight: 600; }
+
+  .top-bar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: #0b1120;
+    color: #f8fafc;
+    padding: 10px 16px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .top-bar-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+    text-decoration: none;
+  }
+
+  .btn-back {
+    background: #1e293b;
+    color: #f8fafc !important;
+    border: 1px solid rgba(148, 163, 184, 0.3);
+  }
+
+  .btn-print {
+    background: linear-gradient(135deg, #2563eb, #0284c7);
+    color: #ffffff !important;
+  }
+
+  .sheet {
+    max-width: 820px;
+    margin: 18px auto 32px;
+    background: #ffffff;
+    padding: 24px 26px;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+  }
+
+  .page-break { margin-top: 22px; padding-top: 14px; border-top: 2px dashed #e2e8f0; }
+
+  .hero {
+    background: linear-gradient(135deg, #0b1120 0%, #172554 62%, #0e7490 100%);
+    color: #ffffff;
+    border-radius: 14px;
+    padding: 18px 22px;
+    margin-bottom: 14px;
+  }
+
+  .brand-block { display: flex; align-items: center; gap: 12px; }
+  .brand-badge { width: 46px; height: 46px; flex-shrink: 0; }
+
+  .hero-eyebrow {
+    display: inline-block;
+    font-size: 7.4pt;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #7dd3fc;
+    margin-bottom: 3px;
+  }
+
+  .hero h1 { margin: 0; font-size: 19pt; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+  .hero-sub { margin: 4px 0 0; font-size: 9.5pt; color: #cbd5e1; }
+
+  .hero-meta {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.16);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 8.5pt;
+  }
+
+  .url-pill {
+    display: inline-block;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    color: #ffffff !important;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 8.6pt;
+    word-break: break-all;
+  }
+
+  .hero-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+  .hero-tag {
+    background: rgba(16, 185, 129, 0.22);
+    border: 1px solid rgba(52, 211, 153, 0.45);
+    color: #a7f3d0;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 7.6pt;
+    font-weight: 700;
+  }
+
+  h2.section-title {
+    margin: 14px 0 8px;
+    font-size: 12.2pt;
+    font-weight: 800;
+    color: #0f172a;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 2px solid #e2e8f0;
+    padding-bottom: 5px;
+  }
+
+  .num-dot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 7px;
+    background: #2563eb;
+    color: #ffffff;
+    font-size: 8.8pt;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+
+  .num-violet { background: #7c3aed; }
+  .num-emerald { background: #059669; }
+  .num-slate { background: #0f172a; }
+
+  p { margin: 0 0 8px; }
+
+  .use-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 12px; }
+  .use-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 9px 10px; }
+  .use-card > strong { display: block; font-size: 8.8pt; color: #0f172a; margin-bottom: 2px; }
+  .use-card span { font-size: 8.1pt; color: #475569; display: block; line-height: 1.35; }
+
+  .callout {
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-left: 4px solid #2563eb;
+    border-radius: 9px;
+    padding: 10px 12px;
+    margin: 8px 0 12px;
+  }
+  .callout-green { background: #ecfdf5; border-color: #a7f3d0; border-left-color: #059669; }
+  .callout-violet { background: #f5f3ff; border-color: #ddd6fe; border-left-color: #7c3aed; }
+  .callout > strong { display: block; font-size: 9.1pt; margin-bottom: 3px; }
+
+  .how-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin: 8px 0 10px; }
+  .how-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 9px 11px; }
+  .how-card > strong { display: block; font-size: 8.8pt; color: #1e3a8a; margin-bottom: 3px; }
+  .how-card p { margin: 0; font-size: 8.2pt; color: #475569; }
+
+  .module-banner {
+    border-radius: 11px;
+    padding: 10px 14px;
+    margin: 6px 0 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .banner-blue { background: #eff6ff; border: 1px solid #bfdbfe; }
+  .banner-violet { background: #f5f3ff; border: 1px solid #ddd6fe; }
+  .banner-emerald { background: #ecfdf5; border: 1px solid #a7f3d0; }
+  .module-banner h3 { margin: 0; font-size: 11.4pt; font-weight: 800; }
+  .banner-blue h3 { color: #1d4ed8; }
+  .banner-violet h3 { color: #6d28d9; }
+  .banner-emerald h3 { color: #047857; }
+  .module-banner p { margin: 2px 0 0; font-size: 8.4pt; color: #334155; }
+
+  .pill-tag {
+    font-size: 7.4pt;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 3px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .pill-blue { background: #2563eb; color: #fff; }
+  .pill-violet { background: #7c3aed; color: #fff; }
+  .pill-emerald { background: #059669; color: #fff; }
+
+  ol.steps { margin: 0 0 8px; padding-left: 18px; }
+  ol.steps li { margin-bottom: 4px; font-size: 8.9pt; color: #1e293b; }
+  ol.steps li strong { color: #0f172a; }
+
+  table.clean-table { width: 100%; border-collapse: collapse; margin: 5px 0 10px; font-size: 8.2pt; }
+  table.clean-table th { background: #1e40af; color: #ffffff; text-align: left; padding: 6px 8px; font-weight: 700; }
+  table.clean-table td { padding: 6px 8px; border: 1px solid #e2e8f0; vertical-align: top; color: #334155; }
+  table.clean-table tr:nth-child(even) td { background: #f8fafc; }
+
+  .recipe-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0 12px; }
+  .recipe-card { background: #f8fafc; border: 1px solid #cbd5e1; border-top: 3px solid #2563eb; border-radius: 9px; padding: 9px 10px; }
+  .recipe-card.r-violet { border-top-color: #7c3aed; }
+  .recipe-card.r-emerald { border-top-color: #059669; }
+  .recipe-card > strong { display: block; font-size: 8.7pt; margin-bottom: 3px; color: #0f172a; }
+  .recipe-card p { margin: 0; font-size: 8.1pt; color: #475569; }
+
+  .faq-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 12px; }
+  .faq-item { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 9px; padding: 8px 10px; }
+  .faq-item > strong { display: block; font-size: 8.6pt; color: #0f172a; margin-bottom: 2px; }
+  .faq-item p { margin: 0; font-size: 8.1pt; color: #475569; }
+
+  .contact-box {
+    background: #0f172a;
+    color: #f8fafc;
+    border-radius: 12px;
+    padding: 13px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 10px;
+  }
+  .contact-box h4 { margin: 0 0 2px; font-size: 10.2pt; color: #ffffff; }
+  .contact-box p { margin: 0; font-size: 8.2pt; color: #cbd5e1; }
+
+  .wa-pill {
+    display: inline-block;
+    background: #10b981;
+    color: #ffffff !important;
+    padding: 7px 13px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 8.6pt;
+    white-space: nowrap;
+  }
+
+  .page-foot {
+    margin-top: 10px;
+    padding-top: 6px;
+    border-top: 1px solid #e2e8f0;
+    display: flex;
+    justify-content: space-between;
+    font-size: 7.5pt;
+    color: #64748b;
+  }
+
+  code {
+    font-family: Consolas, Menlo, monospace;
+    font-size: 8.2pt;
+    background: #e2e8f0;
+    padding: 1px 4px;
+    border-radius: 4px;
+    color: #0f172a;
+  }
+
+  @media (max-width: 680px) {
+    .sheet { margin: 10px; padding: 16px; border-radius: 12px; }
+    .use-grid, .how-grid, .recipe-grid, .faq-list { grid-template-columns: 1fr; }
+    .hero h1 { font-size: 15.5pt; }
+  }
+
+  @media print {
+    html, body { background: #ffffff; font-size: 9.2pt; line-height: 1.42; }
+    .no-print { display: none !important; }
+    .sheet { max-width: none; margin: 0; padding: 0; border-radius: 0; box-shadow: none; }
+    .page-break { margin-top: 0; padding-top: 0; border-top: none; page-break-before: always; break-before: page; }
+    .avoid-break { break-inside: avoid; page-break-inside: avoid; }
+    .use-grid, .recipe-grid { grid-template-columns: repeat(3, 1fr); }
+    .how-grid, .faq-list { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="top-bar no-print">
+    <a class="top-bar-btn btn-back" href="./index.html">← Volver a Araí Master Suite</a>
+    <button type="button" class="top-bar-btn btn-print" onclick="window.print()">🖨️ Guardar / Imprimir como PDF</button>
+  </div>
+
+  <div class="sheet">
+    <!-- ==================== SECCIÓN 1 ==================== -->
+    <header class="hero">
+      <div class="brand-block">
+        <svg class="brand-badge" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="36" height="36" rx="11" fill="url(#g1)"/>
+          <path d="M18 8L27.5 27H23.2L21.1 22.5H14.9L12.8 27H8.5L18 8ZM19.6 19.1L18 15.4L16.4 19.1H19.6Z" fill="white"/>
+          <circle cx="27" cy="9.5" r="2.2" fill="#38bdf8"/>
+          <defs>
+            <linearGradient id="g1" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#2563eb"/>
+              <stop offset="1" stop-color="#06b6d4"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <div>
+          <span class="hero-eyebrow">Manual de Usuario · Guía Práctica</span>
+          <h1>Araí Master Suite 2.0</h1>
+          <p class="hero-sub">Conversor Universal de PDF, Audio y Word — Listo para IA (NotebookLM) y Uso Diario</p>
+        </div>
+      </div>
+      <div class="hero-meta">
+        <a class="url-pill" href="https://soymarito.github.io/arai-master-suite/">🌐 https://soymarito.github.io/arai-master-suite/</a>
+        <div class="hero-tags">
+          <span class="hero-tag">100% Gratis</span>
+          <span class="hero-tag">Sin Registro</span>
+          <span class="hero-tag">Privacidad Local</span>
+          <span class="hero-tag">Celular y PC</span>
+        </div>
+      </div>
+    </header>
+
+    <h2 class="section-title"><span class="num-dot">1</span> ¿Qué es Araí Master Suite 2.0 y para qué sirve?</h2>
+    <p>
+      <strong>Araí Master Suite 2.0</strong> es una aplicación web gratuita y universal diseñada para resolver en segundos las conversiones más frecuentes del trabajo diario, el estudio y la preparación de fuentes para herramientas de Inteligencia Artificial como <strong>NotebookLM, Gemini o ChatGPT</strong>. Reúne en un solo lugar <strong>tres herramientas esenciales</strong>: armado de PDFs livianos a partir de fotos y notas, conversión/unificación de notas de voz de WhatsApp a MP3 o WAV, y transformación de planillas o tablas a documentos Word (<code>.docx</code>).
+    </p>
+
+    <div class="use-grid">
+      <div class="use-card">
+        <strong>📚 Docentes y Familias</strong>
+        <span>Convertí 20 o 40 fotos de carpetas escolares o cuadernos en 1 solo PDF ordenado, prolijo y liviano.</span>
+      </div>
+      <div class="use-card">
+        <strong>📈 Traders y Analistas</strong>
+        <span>Agrupá capturas de gráficas con tus notas de estrategia en un reporte continuo o 1 gráfica por página.</span>
+      </div>
+      <div class="use-card">
+        <strong>🤖 Fuentes para NotebookLM</strong>
+        <span>Comprimí fotos para que pesen pocos MB y uní varios audios de WhatsApp en un solo MP3 continuo.</span>
+      </div>
+      <div class="use-card">
+        <strong>🎧 Audios de WhatsApp</strong>
+        <span>Pasá notas de voz (.ogg, .opus, .m4a, .aac) a MP3 universal o grabá tus propias reflexiones con el micrófono.</span>
+      </div>
+      <div class="use-card">
+        <strong>📊 Emprendedores y Comercio</strong>
+        <span>Transformá listas de precios, inventarios o CSV de Excel/Sheets en documentos Word listos para enviar.</span>
+      </div>
+      <div class="use-card">
+        <strong>📖 Libros y Apuntes</strong>
+        <span>Digitalizá páginas fotografiadas con el celular, rotá las que salieron torcidas y guardalas en un único archivo.</span>
+      </div>
+    </div>
+
+    <h2 class="section-title"><span class="num-dot">2</span> ¿Cómo funciona? (Tecnología 100% privada en tu dispositivo)</h2>
+    <div class="callout callout-green">
+      <strong>🔒 Privacidad total: tus archivos nunca salen de tu celular ni de tu computadora</strong>
+      <p style="margin:0;">A diferencia de los conversores online tradicionales que suben tus fotos, audios o planillas a servidores externos con publicidad o límites, <strong>Araí Master Suite 2.0 procesa todo dentro de tu propio navegador</strong> (Chrome, Edge o Safari). No requiere crear cuentas, no guarda copias en la nube y tiene costo $0.</p>
+    </div>
+
+    <div class="how-grid">
+      <div class="how-card">
+        <strong>📱 En Celular (diseño Mobile-First)</strong>
+        <p>Usá la <strong>barra fija inferior</strong> para alternar con el pulgar entre <em>PDF Studio</em>, <em>Audio</em> y <em>Word / CSV</em>. Todos los botones son amplios y cómodos para tocar sin hacer zoom.</p>
+      </div>
+      <div class="how-card">
+        <strong>💻 En PC o Notebook</strong>
+        <p>Contás con un <strong>menú lateral izquierdo</strong> y soporte completo de <em>arrastrar y soltar</em> (drag &amp; drop) para cargar decenas de imágenes, audios o archivos CSV de una sola vez.</p>
+      </div>
+      <div class="how-card">
+        <strong>☀️ Tema Claro / Oscuro</strong>
+        <p>Con el botón <strong>☀️ / 🌙</strong> arriba a la derecha podés cambiar al instante entre modo oscuro (descanso visual) y modo claro (ideal si estás leyendo al sol desde el celular).</p>
+      </div>
+      <div class="how-card">
+        <strong>⚡ Motores integrados</strong>
+        <p>Al abrir la página se activan automáticamente tres motores locales: <code>PDF ✓</code> (imágenes y compresión), <code>MP3 ✓</code> (audio) y <code>DOCX ✓</code> (tablas Word). Solo necesitás conexión al abrir la web.</p>
+      </div>
+    </div>
+
+    <div class="page-foot">
+      <span>Araí Digital · Manual de Usuario — Araí Master Suite 2.0</span>
+      <span>Página 1 de 3</span>
+    </div>
+
+    <!-- ==================== SECCIÓN 2 ==================== -->
+    <div class="page-break"></div>
+
+    <h2 class="section-title"><span class="num-dot">3</span> Cómo utilizar el Módulo 1 — PDF Studio 2.0</h2>
+    <div class="module-banner banner-blue">
+      <div>
+        <h3>PDF Studio 2.0 · Fotos + Notas → 1 PDF</h3>
+        <p>Convertí múltiples fotos (JPG, PNG, WEBP) y bloques de texto en un único documento PDF liviano y ordenado.</p>
+      </div>
+      <span class="pill-tag pill-blue">Módulo 1</span>
+    </div>
+
+    <ol class="steps">
+      <li><strong>Elegí el título del documento:</strong> escribí un nombre claro (ej. <em>Carpeta_Historia_Unidad3</em> o <em>Graficas_Semana12</em>). Ese será el nombre del PDF descargado.</li>
+      <li><strong>Seleccioná calidad y diseño:</strong> elegí entre <em>NotebookLM Liviano</em> o <em>Alta Definición</em>, y entre <em>1 imagen por página</em> o <em>Reporte continuo</em> (ver tabla abajo).</li>
+      <li><strong>Cargá tus fotos y notas:</strong> tocá <strong>Subir imágenes</strong> para elegir varias fotos juntas desde la galería o PC. Si querés sumar encabezados, consignas o conclusiones, tocá <strong>Añadir bloque de nota</strong> y escribí directo en el recuadro.</li>
+      <li><strong>Organizá visualmente antes de exportar:</strong> cada foto muestra su miniatura. Usá los botones <strong>↑ Subir</strong> y <strong>↓ Bajar</strong> para ordenar las hojas, <strong>↻ Rotar 90°</strong> para enderezar fotos torcidas y <strong>🗑 Eliminar</strong> para quitar sobrantes.</li>
+      <li><strong>Generá y descargá:</strong> tocá <strong>Generar y Descargar PDF</strong>. Verás la barra de progreso y un aviso final indicando el peso exacto del archivo descargado.</li>
+    </ol>
+
+    <table class="clean-table avoid-break">
+      <thead>
+        <tr>
+          <th style="width: 24%;">Ajuste</th>
+          <th style="width: 38%;">Opción 1</th>
+          <th style="width: 38%;">Opción 2</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Compresión JPEG inteligente</strong></td>
+          <td><strong>NotebookLM Liviano:</strong> reduce a máx. 1280 px con gran legibilidad. Permite que 20–40 fotos pesen solo unos pocos MB.</td>
+          <td><strong>Alta Definición:</strong> conserva hasta 2048 px y mayor detalle. Ideal para gráficas finas, planos o impresión.</td>
+        </tr>
+        <tr>
+          <td><strong>Diseño de páginas</strong></td>
+          <td><strong>1 imagen por página:</strong> ajusta cada foto automáticamente en vertical u horizontal A4 sin recortes. Perfecto para hojas de carpeta y gráficas.</td>
+          <td><strong>Reporte continuo:</strong> fluye texto e imágenes en un documento corrido con encabezado y paginación automática.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2 class="section-title"><span class="num-dot num-violet">4</span> Cómo utilizar el Módulo 2 — Audio Intelligence 2.0</h2>
+    <div class="module-banner banner-violet">
+      <div>
+        <h3>Audio Intelligence 2.0 · Audios de WhatsApp → MP3 / WAV + Grabador</h3>
+        <p>Convertí notas de voz, grabá ideas con tu micrófono o uní varios audios en un único MP3 continuo para IA.</p>
+      </div>
+      <span class="pill-tag pill-violet">Módulo 2</span>
+    </div>
+
+    <ol class="steps">
+      <li><strong>Grabá o subí tus audios:</strong> tocá el botón circular del <strong>micrófono</strong> para grabar una nota de voz en el acto (volvé a tocar para detener), o tocá <strong>Subir audios</strong> para seleccionar varias notas de WhatsApp o Telegram (<code>.ogg</code>, <code>.opus</code>, <code>.m4a</code>, <code>.aac</code>, <code>.mp3</code>, <code>.wav</code>, <code>.webm</code>).</li>
+      <li><strong>Escuchá y ordená la secuencia:</strong> cada archivo aparece con su propio reproductor para verificar qué dice. Usá <strong>↑ Subir</strong> y <strong>↓ Bajar</strong> para definir el orden exacto en que se escucharán.</li>
+      <li><strong>Elegí el modo de exportación:</strong> <strong>Unir en 1 solo audio</strong> junta todos los clips en una sola pista continua (recomendado activar la pausa breve de <em>0,5 seg</em> entre mensajes para que NotebookLM distinga cada cambio de audio). Si preferís mantenerlos separados, elegí <strong>Uno por archivo</strong>.</li>
+      <li><strong>Elegí el formato de salida:</strong> <strong>MP3 (128 kbps)</strong> es liviano y compatible con todo (ideal para WhatsApp y NotebookLM); <strong>WAV (16-bit)</strong> guarda audio sin compresión para máxima fidelidad.</li>
+      <li><strong>Exportá:</strong> la app normaliza automáticamente todas las frecuencias a 44.1 kHz (evitando audios acelerados o lentos al mezclar distintas fuentes) y descarga el resultado en tu dispositivo.</li>
+    </ol>
+
+    <div class="callout callout-violet avoid-break">
+      <strong>💡 Compatibilidad con notas de voz de WhatsApp (.ogg / .opus)</strong>
+      <p style="margin:0;">Si usás Safari en iPhone o un navegador que no lee <code>.ogg</code>/<code>.opus</code> nativamente, Araí activa un <strong>decodificador auxiliar local</strong> automáticamente. Si algún archivo muy antiguo o dañado no pudiera leerse, la app te avisará exactamente en qué pista ocurrió sin frenar el resto.</p>
+    </div>
+
+    <div class="page-foot">
+      <span>Araí Digital · Manual de Usuario — Araí Master Suite 2.0</span>
+      <span>Página 2 de 3</span>
+    </div>
+
+    <!-- ==================== SECCIÓN 3 ==================== -->
+    <div class="page-break"></div>
+
+    <h2 class="section-title"><span class="num-dot num-emerald">5</span> Cómo utilizar el Módulo 3 — Tablas / CSV a Word (.docx)</h2>
+    <div class="module-banner banner-emerald">
+      <div>
+        <h3>Tablas a Word · CSV, TSV, Excel o Google Sheets → .DOCX</h3>
+        <p>Pasá datos tabulares a un archivo Word con encabezado azul destacado, bordes limpios y filas alternadas.</p>
+      </div>
+      <span class="pill-tag pill-emerald">Módulo 3</span>
+    </div>
+
+    <ol class="steps">
+      <li><strong>Definí el subtítulo y encabezado:</strong> podés agregar una etiqueta general (ej. <em>Balance Mensual</em> o <em>Listado 3° Año</em>) y dejar marcada la opción <strong>Destacar primera fila como encabezado</strong>.</li>
+      <li><strong>Elegí cómo cargar tus datos:</strong>
+        <br>• <strong>Subir archivos CSV / TSV:</strong> seleccioná uno o varios archivos <code>.csv</code>, <code>.tsv</code> o <code>.txt</code>. La app detecta sola si usan comas (<code>,</code>), punto y coma (<code>;</code>) o tabulaciones.
+        <br>• <strong>Pegar tabla (Excel / Sheets):</strong> copiá las celdas directo desde Excel o Google Sheets, pegalas en el recuadro, poneles nombre y tocá <strong>+ Agregar tabla a la lista</strong>.</li>
+      <li><strong>Verificá la vista previa:</strong> cada tabla cargada muestra una miniatura de las primeras 5 filas y la cantidad exacta de filas × columnas.</li>
+      <li><strong>Descargá en Word:</strong> tocá <strong>⬇ Bajar .docx</strong> en una tabla puntual o <strong>Convertir Todo a Word (.docx)</strong> para bajar el lote completo.</li>
+    </ol>
+
+    <h2 class="section-title"><span class="num-dot num-slate">6</span> Recetas rápidas para potenciar NotebookLM e IA</h2>
+    <div class="recipe-grid avoid-break">
+      <div class="recipe-card">
+        <strong>1. Carpeta o libro → 1 fuente PDF</strong>
+        <p>Sacá fotos a las hojas, subilas en <em>PDF Studio</em>, enderezá las rotadas, elegí <strong>NotebookLM Liviano</strong> + <strong>1 imagen por página</strong> y subí ese único PDF a tu cuaderno de NotebookLM.</p>
+      </div>
+      <div class="recipe-card r-violet">
+        <strong>2. Cadena de WhatsApp → 1 MP3</strong>
+        <p>Reenviá o guardá 5 o 10 notas de voz, cargalas en <em>Audio Intelligence</em>, ordenalas, dejá activa la pausa de 0,5 s y elegí <strong>Unir en 1 solo audio → MP3</strong>. Subilo y pedile resumen a la IA.</p>
+      </div>
+      <div class="recipe-card r-emerald">
+        <strong>3. Planilla de Excel → Informe Word</strong>
+        <p>Copiá tus columnas desde Excel o Google Sheets, pegalas en <em>Tablas a Word</em> y descargá el <code>.docx</code> listo para presentar a clientes, padres o subir como fuente estructurada.</p>
+      </div>
+    </div>
+
+    <h2 class="section-title"><span class="num-dot num-slate">7</span> Preguntas frecuentes (FAQ)</h2>
+    <div class="faq-list avoid-break">
+      <div class="faq-item">
+        <strong>¿Tengo que instalar una app en el celular?</strong>
+        <p>No. Funciona directo desde el navegador. Si querés tenerla como ícono en tu pantalla de inicio, abrí el enlace en Chrome (Android) o Safari (iPhone) y elegí <em>"Agregar a pantalla principal"</em>.</p>
+      </div>
+      <div class="faq-item">
+        <strong>¿Tiene límite de uso o costo oculto?</strong>
+        <p>Ninguno. Al procesar todo en tu propio dispositivo no hay servidores pagos ni suscripciones. Podés usarla libremente todas las veces que necesites.</p>
+      </div>
+      <div class="faq-item">
+        <strong>¿Por qué el micrófono solo funciona en el enlace oficial?</strong>
+        <p>Por seguridad, los navegadores modernos solo habilitan el micrófono en sitios seguros con <code>HTTPS</code>, como el enlace oficial de GitHub Pages.</p>
+      </div>
+      <div class="faq-item">
+        <strong>¿Dónde quedan guardados mis archivos convertidos?</strong>
+        <p>Se descargan directamente en la carpeta <strong>Descargas (Downloads)</strong> de tu celular o computadora. Al cerrar la pestaña, la app no retiene ningún dato.</p>
+      </div>
+    </div>
+
+    <div class="contact-box avoid-break">
+      <div>
+        <h4>Araí Digital · Master Suite 2.0</h4>
+        <p>Herramienta universal de productividad 100% local · Acceso directo: <a href="https://soymarito.github.io/arai-master-suite/" style="color:#7dd3fc;">soymarito.github.io/arai-master-suite</a></p>
+        <p style="margin-top:3px;">¿Consultas, sugerencias o desarrollos a medida? Escribinos directo por WhatsApp.</p>
+      </div>
+      <a class="wa-pill" href="https://wa.me/5493794894873?text=Hola%20Ara%C3%AD%20Digital!%20Te%20escribo%20desde%20el%20Manual%20de%20Ara%C3%AD%20Master%20Suite%202.0">💬 +54 9 379 489-4873</a>
+    </div>
+
+    <div class="page-foot">
+      <span>Araí Digital · Manual de Usuario — Araí Master Suite 2.0</span>
+      <span>Página 3 de 3</span>
+    </div>
+  </div>
+
+</body>
+</html>
