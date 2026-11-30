@@ -1,0 +1,475 @@
+// Módulo 1: PDF Studio 2.0 — Imágenes (JPEG Canvas inteligente + Rotar + Reordenar) + Notas → PDF
+import {
+    uid,
+    formatBytes,
+    sanitizeFilename,
+    escapeHtml,
+    triggerDownload,
+    nextFrame,
+    showToast,
+    bindDropzone,
+} from './utils.js';
+
+const QUALITY_PROFILES = {
+    light: { label: 'NotebookLM Liviano', maxDim: 1280, quality: 0.72 },
+    hd: { label: 'Alta Definición', maxDim: 2048, quality: 0.88 },
+};
+
+export function initPdfStudio() {
+    const state = {
+        items: [], // { id, type: 'image'|'text', ... }
+        quality: 'light',
+        layout: 'single', // 'single' | 'continuous'
+        busy: false,
+    };
+
+    const titleInput = document.getElementById('pdfTitle');
+    const headerCheck = document.getElementById('pdfIncludeHeader');
+    const imageInput = document.getElementById('pdfImageInput');
+    const dropzone = document.getElementById('pdfDropzone');
+    const addNoteBtn = document.getElementById('pdfAddNoteBtn');
+    const toolbar = document.getElementById('pdfToolbar');
+    const statsEl = document.getElementById('pdfStats');
+    const clearBtn = document.getElementById('pdfClearBtn');
+    const listEl = document.getElementById('pdfItemsList');
+    const exportBtn = document.getElementById('pdfExportBtn');
+    const progressWrap = document.getElementById('pdfProgressWrap');
+    const progressText = document.getElementById('pdfProgressText');
+    const progressPct = document.getElementById('pdfProgressPct');
+    const progressBar = document.getElementById('pdfProgressBar');
+
+    // Selectores de calidad y diseño
+    document.querySelectorAll('[data-pdf-quality]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            state.quality = btn.dataset.pdfQuality;
+            document.querySelectorAll('[data-pdf-quality]').forEach((b) => b.classList.toggle('active', b === btn));
+        });
+    });
+
+    document.querySelectorAll('[data-pdf-layout]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            state.layout = btn.dataset.pdfLayout;
+            document.querySelectorAll('[data-pdf-layout]').forEach((b) => b.classList.toggle('active', b === btn));
+        });
+    });
+
+    function addImages(files) {
+        const valid = files.filter((f) => f.type.startsWith('image/') || /\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name));
+        if (valid.length === 0) {
+            showToast('Seleccioná archivos de imagen válidos (JPG, PNG o WEBP).', 'warn');
+            return;
+        }
+        valid.forEach((file) => {
+            const url = URL.createObjectURL(file);
+            const item = {
+                id: uid(),
+                type: 'image',
+                file,
+                name: file.name,
+                size: file.size,
+                url,
+                rotation: 0,
+                width: 0,
+                height: 0,
+            };
+            const probe = new Image();
+            probe.onload = () => {
+                item.width = probe.naturalWidth;
+                item.height = probe.naturalHeight;
+                render();
+            };
+            probe.src = url;
+            state.items.push(item);
+        });
+        render();
+        showToast(`Se agregaron ${valid.length} imagen(es) a la cola.`, 'success');
+    }
+
+    imageInput.addEventListener('change', (e) => {
+        const files = Array.from(e.target.files || []);
+        if (files.length) addImages(files);
+        imageInput.value = '';
+    });
+
+    bindDropzone(dropzone, addImages);
+
+    addNoteBtn.addEventListener('click', () => {
+        const noteCount = state.items.filter((i) => i.type === 'text').length + 1;
+        state.items.push({
+            id: uid(),
+            type: 'text',
+            heading: `Nota ${noteCount}`,
+            content: '',
+        });
+        render();
+    });
+
+    clearBtn.addEventListener('click', () => {
+        state.items.forEach((it) => {
+            if (it.url) URL.revokeObjectURL(it.url);
+        });
+        state.items = [];
+        render();
+    });
+
+    function moveItem(index, delta) {
+        const target = index + delta;
+        if (target < 0 || target >= state.items.length) return;
+        const copy = [...state.items];
+        const [moved] = copy.splice(index, 1);
+        copy.splice(target, 0, moved);
+        state.items = copy;
+        render();
+    }
+
+    function rotateItem(id) {
+        const item = state.items.find((i) => i.id === id);
+        if (!item) return;
+        item.rotation = (item.rotation + 90) % 360;
+        render();
+    }
+
+    function removeItem(id) {
+        const idx = state.items.findIndex((i) => i.id === id);
+        if (idx === -1) return;
+        const [removed] = state.items.splice(idx, 1);
+        if (removed.url) URL.revokeObjectURL(removed.url);
+        render();
+    }
+
+    function render() {
+        const total = state.items.length;
+        const imgCount = state.items.filter((i) => i.type === 'image').length;
+        const noteCount = total - imgCount;
+        const totalBytes = state.items.reduce((acc, i) => acc + (i.size || 0), 0);
+
+        toolbar.hidden = total === 0;
+        exportBtn.disabled = total === 0 || state.busy;
+        statsEl.textContent = `${imgCount} imagen(es) · ${noteCount} nota(s) · Origen: ${formatBytes(totalBytes)}`;
+
+        if (total === 0) {
+            listEl.innerHTML = `
+                <div class="empty-state">
+                    <p>Todavía no cargaste imágenes ni notas.</p>
+                    <small>Subí tus fotos o agregá una nota para reordenarlas, rotarlas y armar tu PDF.</small>
+                </div>`;
+            return;
+        }
+
+        listEl.innerHTML = '';
+        state.items.forEach((item, idx) => {
+            const card = document.createElement('article');
+            card.className = 'item-card';
+
+            if (item.type === 'image') {
+                const dimBadge = item.width ? `<span class="badge">${item.width}×${item.height}px</span>` : '';
+                const rotBadge = item.rotation ? `<span class="badge badge-blue">Rotada ${item.rotation}°</span>` : '';
+                card.innerHTML = `
+                    <div class="item-top">
+                        <span class="item-index">${idx + 1}</span>
+                        <div class="thumb-box">
+                            <img src="${item.url}" alt="${escapeHtml(item.name)}" style="transform: rotate(${item.rotation}deg);">
+                        </div>
+                        <div class="item-meta">
+                            <p class="item-title">${escapeHtml(item.name)}</p>
+                            <div class="badges-row">
+                                <span class="badge badge-blue">Imagen</span>
+                                <span class="badge">${formatBytes(item.size)}</span>
+                                ${dimBadge}
+                                ${rotBadge}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="item-actions">
+                        <button type="button" class="action-btn" data-act="up" ${idx === 0 ? 'disabled' : ''} title="Subir orden">↑ Subir</button>
+                        <button type="button" class="action-btn" data-act="down" ${idx === total - 1 ? 'disabled' : ''} title="Bajar orden">↓ Bajar</button>
+                        <button type="button" class="action-btn" data-act="rotate" title="Rotar 90 grados">↻ Rotar 90°</button>
+                        <button type="button" class="action-btn action-btn-danger" data-act="delete" title="Eliminar">🗑 Eliminar</button>
+                    </div>
+                `;
+            } else {
+                card.innerHTML = `
+                    <div class="item-top">
+                        <span class="item-index">${idx + 1}</span>
+                        <div class="note-inputs">
+                            <input type="text" data-note-heading placeholder="Subtítulo opcional de la nota" value="${escapeHtml(item.heading)}">
+                            <textarea rows="3" data-note-content placeholder="Escribí acá tus notas, conclusiones, consignas o referencias...">${escapeHtml(item.content)}</textarea>
+                        </div>
+                    </div>
+                    <div class="item-actions">
+                        <button type="button" class="action-btn" data-act="up" ${idx === 0 ? 'disabled' : ''}>↑ Subir</button>
+                        <button type="button" class="action-btn" data-act="down" ${idx === total - 1 ? 'disabled' : ''}>↓ Bajar</button>
+                        <button type="button" class="action-btn action-btn-danger" data-act="delete">🗑 Eliminar</button>
+                    </div>
+                `;
+
+                const headingInput = card.querySelector('[data-note-heading]');
+                const contentInput = card.querySelector('[data-note-content]');
+                headingInput.addEventListener('input', (e) => { item.heading = e.target.value; });
+                contentInput.addEventListener('input', (e) => { item.content = e.target.value; });
+            }
+
+            card.querySelector('[data-act="up"]')?.addEventListener('click', () => moveItem(idx, -1));
+            card.querySelector('[data-act="down"]')?.addEventListener('click', () => moveItem(idx, 1));
+            card.querySelector('[data-act="rotate"]')?.addEventListener('click', () => rotateItem(item.id));
+            card.querySelector('[data-act="delete"]')?.addEventListener('click', () => removeItem(item.id));
+
+            listEl.appendChild(card);
+        });
+    }
+
+    function setProgress(visible, pct = 0, text = '') {
+        progressWrap.hidden = !visible;
+        progressPct.textContent = `${Math.round(pct)}%`;
+        progressBar.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+        if (text) progressText.textContent = text;
+    }
+
+    // Compresión inteligente vía Canvas → JPEG con soporte de rotación 90°/180°/270°
+    function compressImageToJpeg(file, rotationDeg, profile) {
+        return new Promise((resolve, reject) => {
+            const url = URL.createObjectURL(file);
+            const img = new Image();
+            img.onload = () => {
+                try {
+                    const origW = img.naturalWidth || img.width;
+                    const origH = img.naturalHeight || img.height;
+                    const maxDim = profile.maxDim;
+                    const scale = Math.min(1, maxDim / Math.max(origW, origH));
+                    const drawW = Math.max(1, Math.round(origW * scale));
+                    const drawH = Math.max(1, Math.round(origH * scale));
+
+                    const rotated90 = rotationDeg === 90 || rotationDeg === 270;
+                    const canvas = document.createElement('canvas');
+                    canvas.width = rotated90 ? drawH : drawW;
+                    canvas.height = rotated90 ? drawW : drawH;
+
+                    const ctx = canvas.getContext('2d');
+                    // Fondo blanco para PNG/WEBP con transparencia
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                    ctx.save();
+                    ctx.translate(canvas.width / 2, canvas.height / 2);
+                    ctx.rotate((rotationDeg * Math.PI) / 180);
+                    ctx.imageSmoothingEnabled = true;
+                    ctx.imageSmoothingQuality = 'high';
+                    ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+                    ctx.restore();
+
+                    const dataUrl = canvas.toDataURL('image/jpeg', profile.quality);
+                    URL.revokeObjectURL(url);
+                    resolve({ dataUrl, width: canvas.width, height: canvas.height });
+                } catch (err) {
+                    URL.revokeObjectURL(url);
+                    reject(err);
+                }
+            };
+            img.onerror = () => {
+                URL.revokeObjectURL(url);
+                reject(new Error(`No se pudo leer la imagen "${file.name}".`));
+            };
+            img.src = url;
+        });
+    }
+
+    function drawWrappedText(doc, heading, content, startY, margin, contentWidth, pageHeight) {
+        let y = startY;
+        const bottomLimit = pageHeight - margin;
+
+        if (heading && heading.trim()) {
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(13);
+            doc.setTextColor(30, 58, 138);
+            const hLines = doc.splitTextToSize(heading.trim(), contentWidth);
+            if (y + hLines.length * 6.5 > bottomLimit) {
+                doc.addPage('a4', 'p');
+                y = margin;
+            }
+            doc.text(hLines, margin, y);
+            y += hLines.length * 6.5 + 2;
+        }
+
+        if (content && content.trim()) {
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(11);
+            doc.setTextColor(30, 41, 59);
+            const lines = doc.splitTextToSize(content.trim(), contentWidth);
+            const lineH = 5.8;
+            for (const line of lines) {
+                if (y + lineH > bottomLimit) {
+                    doc.addPage('a4', 'p');
+                    y = margin;
+                }
+                doc.text(line, margin, y);
+                y += lineH;
+            }
+            y += 6;
+        }
+        return y;
+    }
+
+    exportBtn.addEventListener('click', async () => {
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+            showToast('El motor PDF todavía está cargando. Esperá un instante y reintentá.', 'warn');
+            return;
+        }
+        if (state.items.length === 0 || state.busy) return;
+
+        state.busy = true;
+        exportBtn.disabled = true;
+        setProgress(true, 2, 'Preparando documento PDF…');
+
+        try {
+            const { jsPDF } = window.jspdf;
+            const profile = QUALITY_PROFILES[state.quality];
+            const title = (titleInput.value || 'Documento Araí').trim();
+            const includeHeader = headerCheck.checked;
+            const dateStr = new Date().toLocaleString('es-AR');
+
+            let doc;
+            if (state.layout === 'single') {
+                // Modo 1 imagen por página (auto-orientación por página)
+                let firstPageCreated = false;
+                const margin = 12;
+
+                if (includeHeader) {
+                    doc = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4', compress: true });
+                    firstPageCreated = true;
+                    doc.setFillColor(15, 23, 42);
+                    doc.rect(0, 0, 210, 38, 'F');
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(20);
+                    doc.setTextColor(255, 255, 255);
+                    doc.text(doc.splitTextToSize(title, 180), 15, 19);
+                    doc.setFont('helvetica', 'normal');
+                    doc.setFontSize(9.5);
+                    doc.setTextColor(148, 163, 184);
+                    doc.text(`Generado con Araí Master Suite · ${dateStr} · ${profile.label}`, 15, 32);
+
+                    doc.setTextColor(51, 65, 85);
+                    doc.setFontSize(11);
+                    const imgs = state.items.filter((i) => i.type === 'image').length;
+                    const notes = state.items.length - imgs;
+                    doc.text(`Contenido: ${imgs} imagen(es) y ${notes} bloque(s) de nota.`, 15, 52);
+                }
+
+                for (let i = 0; i < state.items.length; i++) {
+                    const item = state.items[i];
+                    const pct = 5 + ((i + 1) / state.items.length) * 88;
+                    setProgress(true, pct, `Procesando elemento ${i + 1} de ${state.items.length}…`);
+                    await nextFrame();
+
+                    if (item.type === 'image') {
+                        const processed = await compressImageToJpeg(item.file, item.rotation, profile);
+                        const orient = processed.width > processed.height ? 'l' : 'p';
+                        if (!firstPageCreated) {
+                            doc = new jsPDF({ orientation: orient, unit: 'mm', format: 'a4', compress: true });
+                            firstPageCreated = true;
+                        } else {
+                            doc.addPage('a4', orient);
+                        }
+
+                        const pageW = doc.internal.pageSize.getWidth();
+                        const pageH = doc.internal.pageSize.getHeight();
+                        const availW = pageW - margin * 2;
+                        const availH = pageH - margin * 2 - 6;
+
+                        const ratio = Math.min(availW / processed.width, availH / processed.height);
+                        const drawW = processed.width * ratio;
+                        const drawH = processed.height * ratio;
+                        const x = (pageW - drawW) / 2;
+                        const y = (pageH - drawH - 4) / 2;
+
+                        doc.addImage(processed.dataUrl, 'JPEG', x, y, drawW, drawH, undefined, 'FAST');
+
+                        doc.setFont('helvetica', 'normal');
+                        doc.setFontSize(8);
+                        doc.setTextColor(120, 130, 145);
+                        doc.text(`${i + 1} / ${state.items.length} · ${item.name}`, margin, pageH - 5);
+                    } else {
+                        if (!firstPageCreated) {
+                            doc = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4', compress: true });
+                            firstPageCreated = true;
+                        } else {
+                            doc.addPage('a4', 'p');
+                        }
+                        drawWrappedText(doc, item.heading, item.content, 20, 16, 178, 297);
+                    }
+                }
+            } else {
+                // Modo Reporte continuo con notas
+                doc = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4', compress: true });
+                const margin = 15;
+                const pageW = 210;
+                const pageH = 297;
+                const contentW = pageW - margin * 2;
+                let y = margin;
+
+                if (includeHeader) {
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(19);
+                    doc.setTextColor(37, 99, 235);
+                    const tLines = doc.splitTextToSize(title, contentW);
+                    doc.text(tLines, margin, y + 4);
+                    y += tLines.length * 8 + 4;
+
+                    doc.setFont('helvetica', 'normal');
+                    doc.setFontSize(9);
+                    doc.setTextColor(100, 116, 139);
+                    doc.text(`Araí Master Suite · ${dateStr} · ${profile.label}`, margin, y);
+                    y += 5;
+
+                    doc.setDrawColor(203, 213, 225);
+                    doc.line(margin, y, pageW - margin, y);
+                    y += 8;
+                }
+
+                for (let i = 0; i < state.items.length; i++) {
+                    const item = state.items[i];
+                    const pct = 5 + ((i + 1) / state.items.length) * 88;
+                    setProgress(true, pct, `Procesando elemento ${i + 1} de ${state.items.length}…`);
+                    await nextFrame();
+
+                    if (item.type === 'text') {
+                        y = drawWrappedText(doc, item.heading, item.content, y, margin, contentW, pageH);
+                    } else {
+                        const processed = await compressImageToJpeg(item.file, item.rotation, profile);
+                        const maxImgH = pageH - margin * 2 - 6;
+                        let drawW = contentW;
+                        let drawH = (processed.height * drawW) / processed.width;
+                        if (drawH > maxImgH) {
+                            drawH = maxImgH;
+                            drawW = (processed.width * drawH) / processed.height;
+                        }
+                        if (y + drawH > pageH - margin) {
+                            doc.addPage('a4', 'p');
+                            y = margin;
+                        }
+                        const x = margin + (contentW - drawW) / 2;
+                        doc.addImage(processed.dataUrl, 'JPEG', x, y, drawW, drawH, undefined, 'FAST');
+                        y += drawH + 8;
+                    }
+                }
+            }
+
+            setProgress(true, 98, 'Empaquetando archivo PDF…');
+            await nextFrame();
+
+            const blob = doc.output('blob');
+            const outName = `${sanitizeFilename(title, 'Documento_Arai')}.pdf`;
+            triggerDownload(blob, outName);
+            setProgress(true, 100, '¡PDF listo!');
+            showToast(`PDF generado: ${outName} (${formatBytes(blob.size)})`, 'success', 5500);
+        } catch (err) {
+            console.error(err);
+            showToast(`Error al generar el PDF: ${err.message || err}`, 'error', 6000);
+        } finally {
+            state.busy = false;
+            exportBtn.disabled = state.items.length === 0;
+            setTimeout(() => setProgress(false), 1200);
+        }
+    });
+
+    render();
+}
