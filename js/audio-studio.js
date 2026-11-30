@@ -11,7 +11,12 @@ import {
     bindDropzone,
 } from './utils.js';
 
-const TARGET_SAMPLE_RATE = 44100;
+const DEFAULT_WAV_SAMPLE_RATE = 44100;
+const MP3_PRESETS = {
+    ultra: { label: '48 kbps', kbps: 48, sampleRate: 22050 },
+    voice: { label: '64 kbps', kbps: 64, sampleRate: 44100 },
+    high: { label: '128 kbps', kbps: 128, sampleRate: 44100 },
+};
 const OPUS_FALLBACK_CDN = 'https://cdn.jsdelivr.net/npm/ogg-opus-decoder@1.6.13/dist/ogg-opus-decoder.min.js';
 
 let opusDecoderLoaderPromise = null;
@@ -59,8 +64,8 @@ function pickRecorderMimeType() {
     return candidates.find((t) => MediaRecorder.isTypeSupported?.(t)) || '';
 }
 
-// Decodifica cualquier audio a { samples: Float32Array (mono), sampleRate: 44100, duration }
-async function decodeAndNormalizeMono(blob, fileName, audioCtx) {
+// Decodifica cualquier audio a { samples: Float32Array (mono), sampleRate, duration }
+async function decodeAndNormalizeMono(blob, fileName, audioCtx, targetSampleRate = DEFAULT_WAV_SAMPLE_RATE) {
     const rawBuffer = await blob.arrayBuffer();
     let audioBuffer = null;
     let usedFallback = false;
@@ -102,9 +107,9 @@ async function decodeAndNormalizeMono(blob, fileName, audioCtx) {
         }
     }
 
-    // Normalizar SIEMPRE a 44.1 kHz Mono usando OfflineAudioContext (corrige mezcla de distintas frecuencias y estéreo)
-    const targetLength = Math.max(1, Math.ceil(audioBuffer.duration * TARGET_SAMPLE_RATE));
-    const offline = new OfflineAudioContext(1, targetLength, TARGET_SAMPLE_RATE);
+    // Normalizar SIEMPRE a targetSampleRate Mono usando OfflineAudioContext (corrige mezcla de distintas frecuencias y estéreo)
+    const targetLength = Math.max(1, Math.ceil(audioBuffer.duration * targetSampleRate));
+    const offline = new OfflineAudioContext(1, targetLength, targetSampleRate);
     const source = offline.createBufferSource();
     source.buffer = audioBuffer;
     source.connect(offline.destination);
@@ -113,7 +118,7 @@ async function decodeAndNormalizeMono(blob, fileName, audioCtx) {
 
     return {
         samples: rendered.getChannelData(0),
-        sampleRate: TARGET_SAMPLE_RATE,
+        sampleRate: targetSampleRate,
         duration: rendered.duration,
         usedFallback,
     };
@@ -195,6 +200,7 @@ export function initAudioStudio() {
         items: [], // { id, name, blob, url, size, ext, duration, warning }
         mode: 'merge', // 'merge' | 'separate'
         format: 'mp3', // 'mp3' | 'wav'
+        preset: 'voice', // 'ultra' (48k) | 'voice' (64k) | 'high' (128k)
         recording: false,
         busy: false,
         recSeconds: 0,
@@ -210,6 +216,7 @@ export function initAudioStudio() {
     const fileInput = document.getElementById('audioFileInput');
     const dropzone = document.getElementById('audioDropzone');
     const compatBanner = document.getElementById('audioCompatBanner');
+    const bitrateField = document.getElementById('audioBitrateField');
     const outputNameField = document.getElementById('audioOutputNameField');
     const outputNameInput = document.getElementById('audioOutputName');
     const gapOption = document.getElementById('audioGapOption');
@@ -225,7 +232,7 @@ export function initAudioStudio() {
     const progressPct = document.getElementById('audioProgressPct');
     const progressBar = document.getElementById('audioProgressBar');
 
-    // Modos y formatos
+    // Modos, formatos y compresión MP3
     document.querySelectorAll('[data-audio-mode]').forEach((btn) => {
         btn.addEventListener('click', () => {
             state.mode = btn.dataset.audioMode;
@@ -238,15 +245,25 @@ export function initAudioStudio() {
         btn.addEventListener('click', () => {
             state.format = btn.dataset.audioFormat;
             document.querySelectorAll('[data-audio-format]').forEach((b) => b.classList.toggle('active', b === btn));
-            updateExportUi();
+            render();
+        });
+    });
+
+    document.querySelectorAll('[data-audio-preset]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            state.preset = btn.dataset.audioPreset;
+            document.querySelectorAll('[data-audio-preset]').forEach((b) => b.classList.toggle('active', b === btn));
+            render();
         });
     });
 
     function updateExportUi() {
-        const fmt = state.format.toUpperCase();
+        const preset = MP3_PRESETS[state.preset] || MP3_PRESETS.voice;
+        const fmt = state.format === 'mp3' ? `MP3 (${preset.label})` : 'WAV';
         const isMerge = state.mode === 'merge';
         outputNameField.hidden = !isMerge;
         gapOption.hidden = !isMerge;
+        if (bitrateField) bitrateField.hidden = state.format !== 'mp3';
 
         if (isMerge) {
             exportLabel.textContent = state.items.length > 1
@@ -421,8 +438,14 @@ export function initAudioStudio() {
         const totalDuration = state.items.reduce((acc, a) => acc + (a.duration || 0), 0);
 
         toolbar.hidden = total === 0;
-        const durText = totalDuration > 0 ? ` · Duración aprox.: ${formatDuration(totalDuration)}` : '';
-        statsEl.textContent = `${total} audio(s) · ${formatBytes(totalBytes)}${durText}`;
+        const durText = totalDuration > 0 ? ` · Duración: ${formatDuration(totalDuration)}` : '';
+        let estText = '';
+        if (totalDuration > 0 && state.format === 'mp3') {
+            const preset = MP3_PRESETS[state.preset] || MP3_PRESETS.voice;
+            const estBytes = Math.round((totalDuration * preset.kbps * 1000) / 8);
+            estText = ` · Salida aprox. (${preset.label}): ~${formatBytes(estBytes)}`;
+        }
+        statsEl.textContent = `${total} audio(s) · Origen: ${formatBytes(totalBytes)}${durText}${estText}`;
         updateExportUi();
 
         if (total === 0) {
@@ -483,6 +506,8 @@ export function initAudioStudio() {
 
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         const audioCtx = new AudioCtx();
+        const preset = MP3_PRESETS[state.preset] || MP3_PRESETS.voice;
+        const targetSr = state.format === 'mp3' ? preset.sampleRate : DEFAULT_WAV_SAMPLE_RATE;
 
         try {
             const decodedList = [];
@@ -495,7 +520,7 @@ export function initAudioStudio() {
                 await nextFrame();
 
                 try {
-                    const norm = await decodeAndNormalizeMono(item.blob, item.name, audioCtx);
+                    const norm = await decodeAndNormalizeMono(item.blob, item.name, audioCtx, targetSr);
                     item.warning = norm.usedFallback ? 'Decodificado con motor auxiliar Ogg/Opus.' : '';
                     decodedList.push({ item, ...norm });
                 } catch (err) {
@@ -521,7 +546,7 @@ export function initAudioStudio() {
 
             if (state.mode === 'merge') {
                 const gapSamples = addGapCheck.checked && decodedList.length > 1
-                    ? Math.round(TARGET_SAMPLE_RATE * 0.5)
+                    ? Math.round(targetSr * 0.5)
                     : 0;
                 const totalLen = decodedList.reduce(
                     (acc, d, idx) => acc + d.samples.length + (idx < decodedList.length - 1 ? gapSamples : 0),
@@ -540,11 +565,11 @@ export function initAudioStudio() {
 
                 let outBlob;
                 if (ext === 'mp3') {
-                    outBlob = await encodeMp3MonoAsync(merged, TARGET_SAMPLE_RATE, 128, (p) => {
-                        setProgress(true, 55 + p * 43, `Codificando MP3 (${Math.round(p * 100)}%)…`);
+                    outBlob = await encodeMp3MonoAsync(merged, targetSr, preset.kbps, (p) => {
+                        setProgress(true, 55 + p * 43, `Codificando MP3 ${preset.label} (${Math.round(p * 100)}%)…`);
                     });
                 } else {
-                    outBlob = encodeWavMono(merged, TARGET_SAMPLE_RATE);
+                    outBlob = encodeWavMono(merged, targetSr);
                     setProgress(true, 98, 'Empaquetando WAV…');
                 }
 
@@ -553,7 +578,7 @@ export function initAudioStudio() {
                 triggerDownload(outBlob, filename);
                 setProgress(true, 100, '¡Audio listo!');
                 showToast(
-                    `Descargado: ${filename} (${formatBytes(outBlob.size)} · ${formatDuration(merged.length / TARGET_SAMPLE_RATE)})`,
+                    `Descargado: ${filename} (${formatBytes(outBlob.size)} · ${formatDuration(merged.length / targetSr)})`,
                     'success',
                     5500
                 );
@@ -567,11 +592,11 @@ export function initAudioStudio() {
 
                     let outBlob;
                     if (ext === 'mp3') {
-                        outBlob = await encodeMp3MonoAsync(samples, TARGET_SAMPLE_RATE, 128, (p) => {
-                            setProgress(true, basePct + (p * 48) / decodedList.length, `Codificando MP3 (${i + 1}/${decodedList.length})…`);
+                        outBlob = await encodeMp3MonoAsync(samples, targetSr, preset.kbps, (p) => {
+                            setProgress(true, basePct + (p * 48) / decodedList.length, `Codificando MP3 ${preset.label} (${i + 1}/${decodedList.length})…`);
                         });
                     } else {
-                        outBlob = encodeWavMono(samples, TARGET_SAMPLE_RATE);
+                        outBlob = encodeWavMono(samples, targetSr);
                     }
 
                     const rawBase = item.name.replace(/\.[^.]+$/, '');
@@ -582,7 +607,7 @@ export function initAudioStudio() {
                     }
                 }
                 setProgress(true, 100, '¡Conversión completada!');
-                showToast(`Se convirtieron y descargaron ${decodedList.length} archivo(s) en ${ext.toUpperCase()}.`, 'success', 5500);
+                showToast(`Se convirtieron y descargaron ${decodedList.length} archivo(s) en ${ext.toUpperCase()} (${ext === 'mp3' ? preset.label : '16-bit'}).`, 'success', 5500);
             }
         } catch (err) {
             console.error(err);
