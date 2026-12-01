@@ -18,6 +18,8 @@ const QUALITY_PROFILES = {
 export function initPdfStudio() {
     const state = {
         items: [], // { id, type: 'image'|'text', ... }
+        selectedIds: new Set(),
+        lastSelectedId: null,
         quality: 'light',
         layout: 'single', // 'single' | 'continuous'
         busy: false,
@@ -32,6 +34,13 @@ export function initPdfStudio() {
     const toolbar = document.getElementById('pdfToolbar');
     const statsEl = document.getElementById('pdfStats');
     const clearBtn = document.getElementById('pdfClearBtn');
+    const batchBar = document.getElementById('pdfBatchBar');
+    const selectAllBtn = document.getElementById('pdfSelectAllBtn');
+    const selectLandscapeBtn = document.getElementById('pdfSelectLandscapeBtn');
+    const selectedCountEl = document.getElementById('pdfSelectedCount');
+    const batchLeftBtn = document.getElementById('pdfBatchLeftBtn');
+    const batchRightBtn = document.getElementById('pdfBatchRightBtn');
+    const batch180Btn = document.getElementById('pdfBatch180Btn');
     const listEl = document.getElementById('pdfItemsList');
     const exportBtn = document.getElementById('pdfExportBtn');
     const progressWrap = document.getElementById('pdfProgressWrap');
@@ -47,7 +56,9 @@ export function initPdfStudio() {
     const lbCloseBtn = document.getElementById('lbCloseBtn');
     const lbPrevBtn = document.getElementById('lbPrevBtn');
     const lbNextBtn = document.getElementById('lbNextBtn');
-    const lbRotateBtn = document.getElementById('lbRotateBtn');
+    const lbRotLeftBtn = document.getElementById('lbRotLeftBtn');
+    const lbRot180Btn = document.getElementById('lbRot180Btn');
+    const lbRotRightBtn = document.getElementById('lbRotRightBtn');
 
     function getImageItems() {
         return state.items.filter((i) => i.type === 'image');
@@ -104,8 +115,14 @@ export function initPdfStudio() {
     lightboxEl?.querySelector('[data-lb-close]')?.addEventListener('click', closeLightbox);
     lbPrevBtn?.addEventListener('click', () => stepLightbox(-1));
     lbNextBtn?.addEventListener('click', () => stepLightbox(1));
-    lbRotateBtn?.addEventListener('click', () => {
-        if (state.lightboxId) rotateItem(state.lightboxId);
+    lbRotLeftBtn?.addEventListener('click', () => {
+        if (state.lightboxId) rotateItem(state.lightboxId, -90);
+    });
+    lbRot180Btn?.addEventListener('click', () => {
+        if (state.lightboxId) rotateItem(state.lightboxId, 180);
+    });
+    lbRotRightBtn?.addEventListener('click', () => {
+        if (state.lightboxId) rotateItem(state.lightboxId, 90);
     });
 
     document.addEventListener('keydown', (e) => {
@@ -113,7 +130,9 @@ export function initPdfStudio() {
         if (e.key === 'Escape') closeLightbox();
         else if (e.key === 'ArrowLeft') stepLightbox(-1);
         else if (e.key === 'ArrowRight') stepLightbox(1);
-        else if (e.key.toLowerCase() === 'r') rotateItem(state.lightboxId);
+        else if (e.key.toLowerCase() === 'l') rotateItem(state.lightboxId, -90);
+        else if (e.key.toLowerCase() === 'r') rotateItem(state.lightboxId, 90);
+        else if (e.key.toLowerCase() === 'f') rotateItem(state.lightboxId, 180);
     });
 
     // Selectores de calidad y diseño
@@ -187,8 +206,81 @@ export function initPdfStudio() {
             if (it.url) URL.revokeObjectURL(it.url);
         });
         state.items = [];
+        state.selectedIds.clear();
+        state.lastSelectedId = null;
         render();
     });
+
+    function toggleSelectImage(id, shiftKey = false) {
+        const images = getImageItems();
+        if (shiftKey && state.lastSelectedId && state.lastSelectedId !== id) {
+            const start = images.findIndex((i) => i.id === state.lastSelectedId);
+            const end = images.findIndex((i) => i.id === id);
+            if (start !== -1 && end !== -1) {
+                const [from, to] = start < end ? [start, end] : [end, start];
+                for (let k = from; k <= to; k++) state.selectedIds.add(images[k].id);
+                state.lastSelectedId = id;
+                render();
+                return;
+            }
+        }
+        if (state.selectedIds.has(id)) {
+            state.selectedIds.delete(id);
+        } else {
+            state.selectedIds.add(id);
+        }
+        state.lastSelectedId = id;
+        render();
+    }
+
+    function rotateSelected(deltaDeg) {
+        if (state.selectedIds.size === 0) return;
+        let count = 0;
+        state.items.forEach((item) => {
+            if (item.type === 'image' && state.selectedIds.has(item.id)) {
+                item.rotation = (((item.rotation + deltaDeg) % 360) + 360) % 360;
+                count++;
+            }
+        });
+        render();
+        if (state.lightboxId && state.selectedIds.has(state.lightboxId)) updateLightbox();
+        const label = deltaDeg === -90 ? '90° izquierda' : deltaDeg === 180 ? '180°' : '90° derecha';
+        showToast(`Se rotaron ${count} foto(s) ${label}.`, 'success', 2600);
+    }
+
+    selectAllBtn?.addEventListener('click', () => {
+        const images = getImageItems();
+        if (images.length === 0) return;
+        const allSelected = images.every((i) => state.selectedIds.has(i.id));
+        if (allSelected) {
+            state.selectedIds.clear();
+        } else {
+            images.forEach((i) => state.selectedIds.add(i.id));
+        }
+        render();
+    });
+
+    selectLandscapeBtn?.addEventListener('click', () => {
+        const images = getImageItems();
+        state.selectedIds.clear();
+        images.forEach((i) => {
+            if (!i.width || !i.height) return;
+            const rotated90 = i.rotation === 90 || i.rotation === 270;
+            const effW = rotated90 ? i.height : i.width;
+            const effH = rotated90 ? i.width : i.height;
+            if (effW > effH) state.selectedIds.add(i.id);
+        });
+        render();
+        if (state.selectedIds.size === 0) {
+            showToast('No hay fotos acostadas (horizontales) en este momento.', 'info', 2800);
+        } else {
+            showToast(`Seleccionadas ${state.selectedIds.size} foto(s) acostada(s). Elegí hacia qué lado rotarlas.`, 'success', 3200);
+        }
+    });
+
+    batchLeftBtn?.addEventListener('click', () => rotateSelected(-90));
+    batchRightBtn?.addEventListener('click', () => rotateSelected(90));
+    batch180Btn?.addEventListener('click', () => rotateSelected(180));
 
     function moveItem(index, delta) {
         const target = index + delta;
@@ -200,10 +292,10 @@ export function initPdfStudio() {
         render();
     }
 
-    function rotateItem(id) {
+    function rotateItem(id, deltaDeg = 90) {
         const item = state.items.find((i) => i.id === id);
         if (!item) return;
-        item.rotation = (item.rotation + 90) % 360;
+        item.rotation = (((item.rotation + deltaDeg) % 360) + 360) % 360;
         render();
         if (state.lightboxId === id) updateLightbox();
     }
@@ -212,17 +304,36 @@ export function initPdfStudio() {
         const idx = state.items.findIndex((i) => i.id === id);
         if (idx === -1) return;
         const [removed] = state.items.splice(idx, 1);
+        state.selectedIds.delete(id);
         if (removed.url) URL.revokeObjectURL(removed.url);
         render();
     }
 
     function render() {
         const total = state.items.length;
-        const imgCount = state.items.filter((i) => i.type === 'image').length;
+        const images = getImageItems();
+        const imgCount = images.length;
         const noteCount = total - imgCount;
         const totalBytes = state.items.reduce((acc, i) => acc + (i.size || 0), 0);
 
+        // Limpiar selección de IDs que ya no existan
+        const validIds = new Set(images.map((i) => i.id));
+        for (const id of Array.from(state.selectedIds)) {
+            if (!validIds.has(id)) state.selectedIds.delete(id);
+        }
+
+        const selCount = state.selectedIds.size;
+        const allSelected = imgCount > 0 && selCount === imgCount;
+
         toolbar.hidden = total === 0;
+        if (batchBar) {
+            batchBar.hidden = imgCount === 0;
+            if (selectAllBtn) selectAllBtn.textContent = allSelected ? '☐ Quitar selección' : '☑ Seleccionar todas';
+            if (selectedCountEl) selectedCountEl.textContent = `${selCount} sel.`;
+            if (batchLeftBtn) batchLeftBtn.disabled = selCount === 0;
+            if (batchRightBtn) batchRightBtn.disabled = selCount === 0;
+            if (batch180Btn) batch180Btn.disabled = selCount === 0;
+        }
         exportBtn.disabled = total === 0 || state.busy;
         statsEl.textContent = `${imgCount} imagen(es) · ${noteCount} nota(s) · Origen: ${formatBytes(totalBytes)}`;
 
@@ -238,14 +349,18 @@ export function initPdfStudio() {
         listEl.innerHTML = '';
         state.items.forEach((item, idx) => {
             const card = document.createElement('article');
-            card.className = 'item-card';
+            const isSelected = item.type === 'image' && state.selectedIds.has(item.id);
+            card.className = isSelected ? 'item-card item-card-selected' : 'item-card';
 
             if (item.type === 'image') {
                 const dimBadge = item.width ? `<span class="badge">${item.width}×${item.height}px</span>` : '';
                 const rotBadge = item.rotation ? `<span class="badge badge-blue">Rotada ${item.rotation}°</span>` : '';
                 card.innerHTML = `
                     <div class="item-top">
-                        <span class="item-index">${idx + 1}</span>
+                        <div class="item-select-wrap">
+                            <span class="item-index">${idx + 1}</span>
+                            <input type="checkbox" class="item-select-cb" data-act="select" ${isSelected ? 'checked' : ''} title="Seleccionar para rotar en lote (Shift+clic selecciona rango)" aria-label="Seleccionar ${escapeHtml(item.name)}">
+                        </div>
                         <button type="button" class="thumb-box" data-act="zoom" title="Tocar para ampliar y revisar orientación" aria-label="Ampliar ${escapeHtml(item.name)}">
                             <img src="${item.url}" alt="${escapeHtml(item.name)}" style="transform: rotate(${item.rotation}deg);">
                             <span class="thumb-zoom-hint" aria-hidden="true">🔍</span>
@@ -261,10 +376,12 @@ export function initPdfStudio() {
                         </div>
                     </div>
                     <div class="item-actions">
-                        <button type="button" class="action-btn" data-act="up" ${idx === 0 ? 'disabled' : ''} title="Subir orden">↑ Subir</button>
-                        <button type="button" class="action-btn" data-act="down" ${idx === total - 1 ? 'disabled' : ''} title="Bajar orden">↓ Bajar</button>
-                        <button type="button" class="action-btn" data-act="rotate" title="Rotar 90 grados">↻ Rotar 90°</button>
-                        <button type="button" class="action-btn action-btn-danger" data-act="delete" title="Eliminar">🗑 Eliminar</button>
+                        <button type="button" class="action-btn" data-act="up" ${idx === 0 ? 'disabled' : ''} title="Subir orden">↑</button>
+                        <button type="button" class="action-btn" data-act="down" ${idx === total - 1 ? 'disabled' : ''} title="Bajar orden">↓</button>
+                        <button type="button" class="action-btn" data-act="rot-left" title="Rotar 90° a la izquierda">↺ 90° Izq</button>
+                        <button type="button" class="action-btn" data-act="rot-right" title="Rotar 90° a la derecha">↻ 90° Der</button>
+                        <button type="button" class="action-btn" data-act="rot-180" title="Dar vuelta 180°">⇅ 180°</button>
+                        <button type="button" class="action-btn action-btn-danger" data-act="delete" title="Eliminar">🗑</button>
                     </div>
                 `;
             } else {
@@ -289,10 +406,13 @@ export function initPdfStudio() {
                 contentInput.addEventListener('input', (e) => { item.content = e.target.value; });
             }
 
+            card.querySelector('[data-act="select"]')?.addEventListener('click', (e) => toggleSelectImage(item.id, e.shiftKey));
             card.querySelector('[data-act="zoom"]')?.addEventListener('click', () => openLightbox(item.id));
             card.querySelector('[data-act="up"]')?.addEventListener('click', () => moveItem(idx, -1));
             card.querySelector('[data-act="down"]')?.addEventListener('click', () => moveItem(idx, 1));
-            card.querySelector('[data-act="rotate"]')?.addEventListener('click', () => rotateItem(item.id));
+            card.querySelector('[data-act="rot-left"]')?.addEventListener('click', () => rotateItem(item.id, -90));
+            card.querySelector('[data-act="rot-right"]')?.addEventListener('click', () => rotateItem(item.id, 90));
+            card.querySelector('[data-act="rot-180"]')?.addEventListener('click', () => rotateItem(item.id, 180));
             card.querySelector('[data-act="delete"]')?.addEventListener('click', () => removeItem(item.id));
 
             listEl.appendChild(card);
