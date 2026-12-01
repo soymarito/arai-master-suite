@@ -664,6 +664,104 @@ code {
     color: var(--text-muted);
 }
 
+.batch-bar[hidden] {
+    display: none;
+}
+
+.batch-bar {
+    position: sticky;
+    top: 66px;
+    z-index: 20;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    padding: 0.65rem 0.75rem;
+    margin-bottom: 0.75rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.55rem;
+    box-shadow: var(--shadow-sm);
+}
+
+@media (min-width: 900px) {
+    .batch-bar {
+        top: 0.75rem;
+    }
+}
+
+.batch-select-group,
+.batch-rotate-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.batch-chip {
+    min-height: 36px;
+    padding: 0.35rem 0.68rem;
+    border-radius: 10px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 0.78rem;
+    font-weight: 700;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.batch-chip:hover {
+    background: var(--surface-hover);
+    border-color: var(--blue);
+    color: var(--blue);
+}
+
+.batch-count {
+    font-size: 0.76rem;
+    font-weight: 800;
+    color: var(--blue);
+    background: var(--blue-soft);
+    padding: 0.25rem 0.55rem;
+    border-radius: 999px;
+}
+
+.batch-rot-btn {
+    min-height: 36px;
+    padding: 0.35rem 0.62rem;
+    font-size: 0.78rem;
+    background: var(--blue-soft);
+    border-color: rgba(59, 130, 246, 0.35);
+    color: var(--blue);
+}
+
+.batch-rot-btn:hover:not(:disabled) {
+    background: var(--blue-strong);
+    border-color: var(--blue-strong);
+    color: #fff;
+}
+
+.item-card.item-card-selected {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 2px var(--blue-soft);
+}
+
+.item-select-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+    flex-shrink: 0;
+}
+
+.item-select-cb {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--blue);
+    cursor: pointer;
+    margin: 0;
+}
+
 .items-list {
     display: flex;
     flex-direction: column;
@@ -1192,8 +1290,12 @@ code {
 
 .lightbox-controls {
     display: grid;
-    grid-template-columns: 1fr 1.2fr 1fr;
-    gap: 0.5rem;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.45rem;
+}
+
+.lightbox-nav-row {
+    grid-template-columns: 1fr 1fr;
 }
 
 .lb-rotate-btn {
